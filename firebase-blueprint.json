@@ -1,0 +1,39 @@
+{
+  "entities": {
+    "GalleryImage": {
+      "title": "Gallery Image",
+      "description": "Metadata for a photo in the school gallery",
+      "type": "object",
+      "properties": {
+        "src": { "type": "string", "description": "URL of the image" },
+        "storagePath": { "type": "string", "description": "Path in Firebase Storage" },
+        "orderIndex": { "type": "number", "description": "Position for custom ordering" },
+        "title": { "type": "string", "description": "Display title" },
+        "category": { "type": "string", "description": "Category (e.g., Classroom, Play)" },
+        "uploadedBy": { "type": "string", "description": "UID of the admin who uploaded it" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["src", "storagePath", "orderIndex", "title", "category", "uploadedBy", "createdAt"]
+    },
+    "Admin": {
+      "title": "Admin",
+      "description": "User with administrative privileges",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin"] }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "gallery": {
+      "schema": "GalleryImage",
+      "description": "Public educational gallery photos"
+    },
+    "admins": {
+      "schema": "Admin",
+      "description": "List of authorized administrators"
+    }
+  }
+}

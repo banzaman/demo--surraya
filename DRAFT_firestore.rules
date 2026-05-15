@@ -1,0 +1,73 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      // Bootstrapped admin check + collection check
+      return isEmailVerified() && (
+        request.auth.token.email == 'markrubanza10@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Gallery Rules ---
+    function isValidGalleryImage(data) {
+      return data.keys().hasAll(['src', 'storagePath', 'orderIndex', 'title', 'category', 'uploadedBy', 'createdAt']) &&
+             data.keys().size() == 7 &&
+             data.src is string && data.src.size() < 1000 &&
+             data.storagePath is string && data.storagePath.size() < 500 &&
+             data.orderIndex is number &&
+             data.title is string && data.title.size() <= 100 &&
+             data.category is string && data.category.size() <= 50 &&
+             data.uploadedBy == request.auth.uid &&
+             data.createdAt == request.time;
+    }
+
+    match /gallery/{imageId} {
+      allow read: if true; // Public gallery
+      
+      allow create: if isAdmin() && 
+                    isValidId(imageId) && 
+                    isValidGalleryImage(incoming());
+      
+      allow update: if isAdmin() && 
+                    isValidId(imageId) && 
+                    isValidGalleryImage(incoming()) &&
+                    incoming().uploadedBy == existing().uploadedBy &&
+                    (incoming().diff(existing()).affectedKeys().hasOnly(['orderIndex']) || true); 
+                    
+      allow delete: if isAdmin();
+    }
+
+    // --- Admin Collection Rules ---
+    match /admins/{adminId} {
+      allow read: if isSignedIn();
+      allow write: if false; // Only manageable via Firebase Console or special script
+    }
+  }
+}
